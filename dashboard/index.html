@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DevDrive — Pre-Drive Dashboard</title>
+  <meta name="description" content="Configureer je DevDrive sessie voordat je de weg op gaat. Stel projectmap, Claude flags en sessiebudget in." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Header -->
+  <header class="header">
+    <div class="header-brand">
+      <div class="brand-icon">🚗</div>
+      <div class="brand-text">
+        <span class="brand-name">DevDrive</span>
+        <span class="brand-sub">by ClaudeCar</span>
+      </div>
+    </div>
+    <div class="header-status">
+      <div class="status-dot" id="statusDot"></div>
+      <span class="status-label" id="statusLabel">Verbinden...</span>
+    </div>
+  </header>
+
+  <!-- Main Layout -->
+  <main class="main">
+
+    <!-- Left Panel: Configuration -->
+    <section class="panel panel-config" aria-label="Sessie configuratie">
+      <div class="panel-header">
+        <h1 class="panel-title">Pre-Drive Setup</h1>
+        <p class="panel-subtitle">Configureer je sessie voordat je wegrijdt</p>
+      </div>
+
+      <!-- Connection -->
+      <div class="card" id="card-connection">
+        <div class="card-label">
+          <span class="card-icon">🔌</span>
+          Backend Verbinding
+        </div>
+        <div class="input-row">
+          <input
+            type="text"
+            id="wsUrl"
+            class="input"
+            value="ws://localhost:3001"
+            placeholder="ws://localhost:3001 of wss://tunnel.cfargotunnel.com"
+            aria-label="WebSocket URL"
+          />
+          <button class="btn btn-secondary" id="btnConnect" onclick="connectWs()">Verbinden</button>
+        </div>
+        <div class="input-row">
+          <input
+            type="password"
+            id="authToken"
+            class="input"
+            value="devdrive-dev-token"
+            placeholder="Auth token"
+            aria-label="Auth token"
+          />
+        </div>
+      </div>
+
+      <!-- Project Directory -->
+      <div class="card" id="card-project">
+        <div class="card-label">
+          <span class="card-icon">📁</span>
+          Projectmap
+        </div>
+        <input
+          type="text"
+          id="projectDir"
+          class="input"
+          placeholder="/Users/jij/Sites/mijn-project"
+          aria-label="Projectmap pad"
+        />
+        <p class="card-hint">Absolute path naar de map waar Claude moet werken</p>
+      </div>
+
+      <!-- Claude Flags -->
+      <div class="card" id="card-flags">
+        <div class="card-label">
+          <span class="card-icon">⚙️</span>
+          Claude Instellingen
+        </div>
+
+        <div class="toggle-list">
+          <label class="toggle-item" for="flagAuto">
+            <div class="toggle-info">
+              <span class="toggle-name">--auto</span>
+              <span class="toggle-desc">Claude lost problemen zelf op — aanbevolen tijdens rijden</span>
+            </div>
+            <div class="toggle-switch">
+              <input type="checkbox" id="flagAuto" checked aria-label="--auto flag" />
+              <span class="toggle-track"></span>
+            </div>
+          </label>
+
+          <label class="toggle-item" for="flagDangerously">
+            <div class="toggle-info">
+              <span class="toggle-name">--dangerously-allow-all</span>
+              <span class="toggle-desc danger-text">⚠️ Volledige bestandstoegang — gebruik bewust</span>
+            </div>
+            <div class="toggle-switch">
+              <input type="checkbox" id="flagDangerously" aria-label="--dangerously-allow-all flag" />
+              <span class="toggle-track danger-track"></span>
+            </div>
+          </label>
+        </div>
+
+        <!-- Budget Slider -->
+        <div class="budget-section">
+          <div class="budget-header">
+            <span class="toggle-name">Sessiebudget</span>
+            <span class="budget-value" id="budgetDisplay">$3.00</span>
+          </div>
+          <input
+            type="range"
+            id="budgetSlider"
+            class="slider"
+            min="0.50"
+            max="20"
+            step="0.50"
+            value="3.00"
+            aria-label="Sessiebudget in dollars"
+          />
+          <div class="budget-labels">
+            <span>$0.50</span>
+            <span>Geen limiet</span>
+            <span>$20</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Start Button -->
+      <button class="btn btn-primary btn-start" id="btnStart" onclick="startSession()" disabled>
+        <span class="btn-icon">▶</span>
+        Sessie Starten
+      </button>
+      <button class="btn btn-danger btn-stop hidden" id="btnStop" onclick="stopSession()">
+        <span class="btn-icon">⏹</span>
+        Sessie Stoppen
+      </button>
+    </section>
+
+    <!-- Right Panel: Terminal Output -->
+    <section class="panel panel-terminal" aria-label="Terminal output">
+      <div class="panel-header">
+        <h2 class="panel-title">Live Terminal</h2>
+        <div class="terminal-controls">
+          <button class="btn-icon-only" id="btnClear" onclick="clearTerminal()" title="Leegmaken">🗑</button>
+          <button class="btn-icon-only" id="btnScrollBottom" onclick="scrollToBottom()" title="Naar onder">⬇</button>
+        </div>
+      </div>
+
+      <!-- Terminal Output -->
+      <div class="terminal" id="terminal" role="log" aria-live="polite" aria-label="Claude terminal output">
+        <div class="terminal-placeholder" id="terminalPlaceholder">
+          <div class="terminal-placeholder-icon">🤖</div>
+          <p>Wacht op verbinding en sessiestart...</p>
+          <p class="muted">Claude's output verschijnt hier live</p>
+        </div>
+      </div>
+
+      <!-- Command Input -->
+      <div class="terminal-input-row">
+        <span class="terminal-prompt-prefix">›</span>
+        <input
+          type="text"
+          id="commandInput"
+          class="terminal-input"
+          placeholder="Stuur een commando naar Claude..."
+          aria-label="Commando voor Claude"
+          disabled
+        />
+        <button class="btn btn-secondary btn-send" id="btnSend" onclick="sendCommand()" disabled>
+          Sturen
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Prompt Overlay -->
+  <div class="prompt-overlay hidden" id="promptOverlay" role="dialog" aria-modal="true" aria-labelledby="promptMessage">
+    <div class="prompt-modal">
+      <div class="prompt-icon">🔔</div>
+      <p class="prompt-label">Claude vraagt toestemming</p>
+      <p class="prompt-message" id="promptMessage"></p>
+      <div class="prompt-actions">
+        <button class="btn btn-danger btn-prompt" id="btnNo" onclick="respondPrompt('no')">
+          <span>⏮</span> Nee (Vorige)
+        </button>
+        <button class="btn btn-success btn-prompt" id="btnYes" onclick="respondPrompt('yes')">
+          <span>⏭</span> Ja (Volgende)
+        </button>
+      </div>
+      <p class="prompt-hint">Op het stuur: Vorige = Nee | Volgende = Ja</p>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast hidden" id="toast" role="alert" aria-live="assertive"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

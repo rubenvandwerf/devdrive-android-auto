@@ -1,0 +1,39 @@
+# Node.js
+node_modules/
+npm-debug.log*
+.npm
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# MacOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Flutter
+frontend-flutter/.dart_tool/
+frontend-flutter/.flutter-plugins
+frontend-flutter/.flutter-plugins-dependencies
+frontend-flutter/build/
+frontend-flutter/.packages
+frontend-flutter/pubspec.lock
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Logs
+logs/
+*.log
+
+# Cloudflare
+*.json.bak
+tunnel-creds.json
+
+# Build output
+dist/
