@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../services/websocket_service.dart';
 import '../services/speech_service.dart';
 import 'drive_mode_screen.dart';
+import 'qr_scanner_screen.dart';
 
 class PreDriveScreen extends StatefulWidget {
   const PreDriveScreen({super.key});
@@ -117,7 +118,39 @@ class _PreDriveScreenState extends State<PreDriveScreen> {
         children: [
           // Connection card
           _card('🔌', 'Verbinding', [
-            _input(_wsUrlCtrl, 'WebSocket URL', 'ws://localhost:3001'),
+            // QR Scan button — primary method
+            GestureDetector(
+              onTap: _scanQr,
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(vertical: 16),
+                decoration: BoxDecoration(
+                  color: _primaryColor.withOpacity(0.1),
+                  border: Border.all(color: _primaryColor.withOpacity(0.4), width: 1.5),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Column(
+                  children: [
+                    Icon(Icons.qr_code_scanner, color: _primaryColor, size: 32),
+                    SizedBox(height: 8),
+                    Text('Scan QR van tunnel.sh',
+                      style: TextStyle(color: _primaryColor, fontWeight: FontWeight.w700, fontSize: 14)),
+                    SizedBox(height: 4),
+                    Text('Start tunnel.sh op je Mac — scan de QR code',
+                      style: TextStyle(color: Colors.white38, fontSize: 11)),
+                  ],
+                ),
+              ),
+            ),
+
+            const Row(children: [
+              Expanded(child: Divider(color: Colors.white12)),
+              Padding(padding: EdgeInsets.symmetric(horizontal: 10),
+                child: Text('of handmatig', style: TextStyle(fontSize: 10, color: Colors.white24))),
+              Expanded(child: Divider(color: Colors.white12)),
+            ]),
+
+            _input(_wsUrlCtrl, 'WebSocket URL', 'wss://abc.trycloudflare.com'),
             const SizedBox(height: 8),
             _input(_tokenCtrl, 'Auth Token', 'devdrive-dev-token', obscure: true),
             const SizedBox(height: 12),
@@ -348,6 +381,24 @@ class _PreDriveScreenState extends State<PreDriveScreen> {
   }
 
   // ─── Actions ──────────────────────────────────────────────
+  Future<void> _scanQr() async {
+    final result = await Navigator.push<Map<String, String>>(
+      context,
+      MaterialPageRoute(builder: (_) => const QrScannerScreen()),
+    );
+
+    if (result == null || !mounted) return;
+
+    // Auto-fill the fields
+    setState(() {
+      _wsUrlCtrl.text = result['wsUrl'] ?? '';
+      _tokenCtrl.text = result['token'] ?? '';
+    });
+
+    // Auto-connect immediately after scanning
+    _connect();
+  }
+
   void _connect() {
     context.read<WebSocketService>().connect(_wsUrlCtrl.text.trim(), _tokenCtrl.text.trim());
   }
